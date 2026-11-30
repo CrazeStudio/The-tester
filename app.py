@@ -13,7 +13,6 @@ UPLOAD_DIR = Path(os.environ.get("EXTRACT_DIR", BASE_DIR / "extracted")).resolve
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 MAX_EXTRACTED_BYTES = 100 * 1024 * 1024
 MAX_FILES = 2000
-MAX_COMPRESSION_RATIO = 200
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_BYTES
@@ -68,11 +67,6 @@ def extract_archive(zip_file, destination: Path):
             total_size += info.file_size
             if total_size > MAX_EXTRACTED_BYTES:
                 raise ValueError("Extracted data exceeds the 100 MB limit.")
-
-            if info.file_size and info.compress_size == 0:
-                raise ValueError("Archive has an invalid compression ratio.")
-            if info.compress_size and info.file_size / info.compress_size > MAX_COMPRESSION_RATIO:
-                raise ValueError("Archive compression ratio is too high.")
 
             validated.append((info, relative))
 
@@ -153,7 +147,7 @@ def too_large(_error):
 @app.get("/health")
 def health():
     return jsonify(status="ok")
-
+    
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "5000")))
