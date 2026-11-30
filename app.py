@@ -22,7 +22,7 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 def safe_member_path(name: str) -> Path:
     # ZIP paths use forward slashes. Reject Windows separators and absolute paths too.
-    if not name or "\\\\" in name or name.startswith(("/", "\\\\")):
+    if not name or "\\" in name or name.startswith(("/", "\\")):
         raise ValueError("Archive contains an unsafe file path.")
 
     path = PurePosixPath(name)
