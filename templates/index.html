@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101114">
+  <title>The Tester — ZIP Extractor</title>
+  <style>
+    :root{color-scheme:dark;--bg:#101114;--panel:#191b20;--line:#30333b;--muted:#969ba7;--text:#f3f4f6;--accent:#d5d8df}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;display:grid;place-items:center;padding:24px}
+    main{width:min(100%,520px)}
+    .brand{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:28px}
+    h1{font-size:clamp(30px,7vw,42px);letter-spacing:-.045em;line-height:1.08;margin:0 0 12px}
+    .intro{color:var(--muted);margin:0 0 28px}
+    .panel{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:22px}
+    .drop{display:grid;place-items:center;text-align:center;min-height:190px;border:1px dashed #555a65;border-radius:13px;padding:24px;cursor:pointer;transition:border-color .2s,background .2s}
+    .drop:hover,.drop:focus-within{border-color:#d5d8df;background:#202229}
+    .icon{font-size:32px;margin-bottom:8px}
+    .drop strong{display:block;font-size:16px}
+    .drop span{display:block;color:var(--muted);font-size:13px;margin-top:5px}
+    input{position:absolute;width:1px;height:1px;opacity:0}
+    .filename{min-height:22px;color:var(--muted);font-size:13px;margin:14px 2px}
+    button{width:100%;border:0;border-radius:10px;background:#e7e9ee;color:#141519;padding:13px 16px;font:600 14px system-ui;cursor:pointer}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    .status{display:none;margin-top:16px;border:1px solid var(--line);border-radius:11px;padding:14px;font-size:14px;overflow-wrap:anywhere}
+    .status.show{display:block}.status.success{border-color:#3b7657}.status.error{border-color:#98504c}
+    .status strong{display:block;margin-bottom:4px}
+    .foot{color:var(--muted);font-size:12px;margin:18px 2px 0}
+    button:focus-visible,.drop:focus-within{outline:2px solid #fff;outline-offset:3px}
+  </style>
+</head>
+<body>
+<main>
+  <div class="brand">THE TESTER / FILE UTILITIES</div>
+  <h1>ZIP extraction tester.</h1>
+  <p class="intro">Upload an archive. The server extracts its contents and stops there.</p>
+  <section class="panel">
+    <form id="uploadForm">
+      <label class="drop" for="zipFile">
+        <div><div class="icon" aria-hidden="true">⇧</div><strong>Choose a ZIP archive</strong><span>Tap to browse your files · ZIP only · up to 25 MB</span></div>
+      </label>
+      <input id="zipFile" name="file" type="file" accept=".zip,application/zip" required>
+      <div class="filename" id="filename" aria-live="polite">No file selected</div>
+      <button id="submit" type="submit" disabled>Upload and extract</button>
+    </form>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </section>
+  <p class="foot">Files are extracted into a private server directory. Nothing inside the archive is run.</p>
+</main>
+<script>
+const form=document.getElementById('uploadForm');
+const input=document.getElementById('zipFile');
+const button=document.getElementById('submit');
+const filename=document.getElementById('filename');
+const statusBox=document.getElementById('status');
+input.addEventListener('change',()=>{
+  const file=input.files[0];
+  filename.textContent=file?file.name+' · '+(file.size/1024/1024).toFixed(2)+' MB':'No file selected';
+  button.disabled=!file;
+  statusBox.className='status';
+  statusBox.textContent='';
+});
+form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const file=input.files[0];
+  if(!file)return;
+  button.disabled=true;
+  button.textContent='Uploading and extracting…';
+  statusBox.className='status show';
+  statusBox.textContent='Please wait. Do not close this page.';
+  try{
+    const data=new FormData();
+    data.append('file',file);
+    const response=await fetch('/api/upload',{method:'POST',body:data});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error||'Upload failed.');
+    statusBox.className='status show success';
+    const title=document.createElement('strong');
+    title.textContent='Extraction complete';
+    const detail=document.createElement('span');
+    detail.textContent=result.message+' '+result.files_extracted+' files · '+(result.extracted_bytes/1024).toFixed(1)+' KB extracted.';
+    statusBox.replaceChildren(title,detail);
+  }catch(error){
+    statusBox.className='status show error';
+    const title=document.createElement('strong');
+    title.textContent='Extraction failed';
+    const detail=document.createElement('span');
+    detail.textContent=error.message;
+    statusBox.replaceChildren(title,detail);
+  }finally{
+    button.disabled=false;
+    button.textContent='Upload and extract';
+  }
+});
+</script>
+</body>
+</html>
