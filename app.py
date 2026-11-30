@@ -6,16 +6,12 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 from flask import Flask, jsonify, render_template, request
-from werkzeug.exceptions import RequestEntityTooLarge
 
 BASE_DIR = Path(__file__).resolve().parent
 UPLOAD_DIR = Path(os.environ.get("EXTRACT_DIR", BASE_DIR / "extracted")).resolve()
-MAX_UPLOAD_BYTES = 25 * 1024 * 1024
-MAX_EXTRACTED_BYTES = 100 * 1024 * 1024
-MAX_FILES = 2000
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_BYTES
+# No MAX_CONTENT_LENGTH: upload size is not capped by the app.
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 
@@ -40,8 +36,6 @@ def extract_archive(zip_file, destination: Path):
         entries = archive.infolist()
         if not entries:
             raise ValueError("The ZIP archive is empty.")
-        if len(entries) > MAX_FILES:
-            raise ValueError(f"Archive contains too many entries (maximum {MAX_FILES}).")
 
         total_size = 0
         seen = set()
@@ -65,9 +59,6 @@ def extract_archive(zip_file, destination: Path):
                 raise ValueError("Archive contains invalid file metadata.")
 
             total_size += info.file_size
-            if total_size > MAX_EXTRACTED_BYTES:
-                raise ValueError("Extracted data exceeds the 100 MB limit.")
-
             validated.append((info, relative))
 
         extracted_files = 0
@@ -91,7 +82,7 @@ def extract_archive(zip_file, destination: Path):
                         break
                     written += len(chunk)
                     actual_total += len(chunk)
-                    if written > info.file_size or actual_total > MAX_EXTRACTED_BYTES:
+                    if written > info.file_size:
                         raise ValueError("Archive expanded beyond its declared size.")
                     output.write(chunk)
 
@@ -139,15 +130,10 @@ def upload():
         return jsonify(error=str(exc) or "Could not extract this ZIP archive."), 400
 
 
-@app.errorhandler(RequestEntityTooLarge)
-def too_large(_error):
-    return jsonify(error="ZIP file exceeds the 25 MB upload limit."), 413
-
-
 @app.get("/health")
 def health():
     return jsonify(status="ok")
-    
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "5000")))
