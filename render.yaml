@@ -3,12 +3,12 @@ services:
     name: the-tester
     runtime: python
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app
+    startCommand: gunicorn app:app --timeout 0
     healthCheckPath: /health
     disk:
       name: extracted-files
       mountPath: /var/data
-      sizeGB: 1
+      sizeGB: 50
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.8
