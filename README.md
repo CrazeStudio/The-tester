@@ -19,9 +19,8 @@ Create a new **Blueprint** from this repository and let Render read `render.yaml
 
 ## Limits and safeguards
 
-- ZIP uploads are limited to 25 MB.
-- Expanded content is limited to 100 MB and 2,000 entries.
-- Rejects path traversal, symbolic links, encrypted archives, duplicate paths, and extreme compression ratios.
+- The app sets no limits on upload size, extracted size, or number of entries. Only the host's own resources (disk, memory, request timeouts) apply.
+- Rejects path traversal, symbolic links, encrypted archives, duplicate paths, and files that expand beyond their declared size.
 - Extracted files are stored under a generated, private server-side directory and are not exposed as public downloads.
 - Uploaded content is never executed.
 
